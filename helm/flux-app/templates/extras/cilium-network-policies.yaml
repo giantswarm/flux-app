@@ -1,0 +1,190 @@
+{{- if include "flux.ciliumNetworkPolicy.enabled" . }}
+{{- $cnp := .Values.ciliumNetworkPolicy }}
+{{- $controllers := list
+  (dict "app" "helm-controller" "key" "helmController" "ports" (list "443" "6443") "consumesArtifacts" true)
+  (dict "app" "image-automation-controller" "key" "imageAutomationController" "ports" (list "22" "80" "443"))
+  (dict "app" "image-reflector-controller" "key" "imageReflectorController" "ports" (list "80" "443"))
+  (dict "app" "kustomize-controller" "key" "kustomizeController" "ports" (list "22" "80" "443" "6443") "consumesArtifacts" true)
+  (dict "app" "notification-controller" "key" "notificationController" "ports" (list "80" "443") "servesEvents" true)
+  (dict "app" "source-controller" "key" "sourceController" "ports" (list "22" "80" "443") "servesArtifacts" true)
+  (dict "app" "source-watcher" "key" "sourceWatcher" "ports" (list) "consumesArtifacts" true "servesArtifacts" true)
+}}
+{{- range $controllers }}
+{{- $values := index $cnp .key | default dict }}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: {{ .app }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    app.kubernetes.io/component: {{ .app }}
+    {{- include "labels.common" $ | nindent 4 }}
+spec:
+  endpointSelector:
+    matchLabels:
+      app: {{ .app }}
+      {{- include "labels.selector" $ | nindent 6 }}
+  egress:
+  {{- with $values.egress }}
+    {{- toYaml . | nindent 4 }}
+  {{- else }}
+    - toEntities:
+        - kube-apiserver
+    - toEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: kube-system
+            k8s-app: coredns
+        - matchLabels:
+            io.kubernetes.pod.namespace: kube-system
+            k8s-app: k8s-dns-node-cache
+        - matchLabels:
+            io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+            - port: "1053"
+              protocol: ANY
+    {{- if not .servesEvents }}
+    - toEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: {{ $.Release.Namespace }}
+            app: notification-controller
+            {{- include "labels.selector" $ | nindent 12 }}
+      toPorts:
+        - ports:
+            - port: "9090"
+              protocol: TCP
+    {{- end }}
+    {{- if .consumesArtifacts }}
+    - toEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: {{ $.Release.Namespace }}
+            {{- include "labels.selector" $ | nindent 12 }}
+          matchExpressions:
+            - key: app
+              operator: In
+              values:
+                - source-controller
+                - source-watcher
+      toPorts:
+        - ports:
+            - port: "9090"
+              protocol: TCP
+    {{- end }}
+    {{- with .ports }}
+    - toEntities:
+        - cluster
+        - world
+      toPorts:
+        - ports:
+          {{- range . }}
+            - port: {{ . | quote }}
+              protocol: TCP
+          {{- end }}
+    {{- end }}
+  {{- end }}
+  {{- with $values.extraEgress }}
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  ingress:
+  {{- with $values.ingress }}
+    {{- toYaml . | nindent 4 }}
+  {{- else }}
+    {{- with $cnp.metricsFromEndpoints }}
+    - fromEndpoints:
+        {{- toYaml . | nindent 8 }}
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    {{- end }}
+    {{- if or .servesArtifacts .servesEvents }}
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: {{ $.Release.Namespace }}
+      toPorts:
+        - ports:
+            - port: "9090"
+              protocol: TCP
+    {{- else if not $cnp.metricsFromEndpoints }}
+    - {}
+    {{- end }}
+    {{- if .servesEvents }}
+    {{- with $cnp.webhookReceiver.fromEntities }}
+    - fromEntities:
+        {{- toYaml . | nindent 8 }}
+      toPorts:
+        - ports:
+            - port: "9292"
+              protocol: TCP
+    {{- end }}
+    {{- with $cnp.webhookReceiver.fromEndpoints }}
+    - fromEndpoints:
+        {{- toYaml . | nindent 8 }}
+      toPorts:
+        - ports:
+            - port: "9292"
+              protocol: TCP
+    {{- end }}
+    {{- end }}
+  {{- end }}
+{{- end }}
+{{- if .Values.kubeStateMetrics.enabled }}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: {{ .Values.kubeStateMetrics.nameOverride }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/component: {{ .Values.kubeStateMetrics.nameOverride }}
+    {{- include "labels.common" . | nindent 4 }}
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: {{ .Values.kubeStateMetrics.nameOverride }}
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  egress:
+    - toEntities:
+        - kube-apiserver
+  ingress:
+  {{- with $cnp.metricsFromEndpoints }}
+    - fromEndpoints:
+        {{- toYaml . | nindent 8 }}
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+  {{- else }}
+    - {}
+  {{- end }}
+{{- end }}
+{{- if .Values.migration.run }}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: {{ include "fluxMigrateJob" . }}
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    "helm.sh/hook": "pre-upgrade"
+    "helm.sh/hook-weight": "-3"
+    "helm.sh/hook-delete-policy": "before-hook-creation,hook-succeeded,hook-failed"
+  labels:
+    app.kubernetes.io/component: flux-migration
+    {{- include "labels.common" . | nindent 4 }}
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/component: flux-migration
+      {{- include "labels.selector" . | nindent 6 }}
+  egress:
+    - toEntities:
+        - kube-apiserver
+  ingress:
+    - {}
+{{- end }}
+{{- end }}

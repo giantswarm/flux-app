@@ -214,3 +214,9 @@ Define name of the PriorityClass.
 {{- printf "%s-%s" .Release.Namespace .Release.Name | trunc 63 | trimSuffix "-" }}
 {{- end }}
 {{- end }}
+
+{{- define "flux.ciliumNetworkPolicy.enabled" -}}
+{{- if or (.Capabilities.APIVersions.Has "cilium.io/v2/CiliumNetworkPolicy") (eq .Values.cilium.enforce true) -}}
+true
+{{- end -}}
+{{- end -}}
