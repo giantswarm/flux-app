@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Replace the allow-all network policies with least-privilege CiliumNetworkPolicies, one per controller, overridable through `ciliumNetworkPolicy` values. The upstream NetworkPolicies are only rendered on clusters without Cilium.
+- Narrow the kube-state-metrics network policy to metrics scraping by the monitoring agent.
+
+### Fixed
+
+- Restrict the CRD install hook network policy to the CRD install job pods.
+
 ## [1.13.0] - 2026-11-24
 
 ### Added
