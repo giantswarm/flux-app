@@ -10,6 +10,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Raise the source-controller VPA `maxAllowed` (`resources.sourceController.limits`) from 500m / 256Mi to 3 CPU / 3Gi. The VPA recommends 0.3-2.2Gi memory on most management clusters, and about 2.5 CPU / 2.2Gi on clusters with many GitRepositories, so the old cap kept requests far below real usage.
+- Replace the allow-all network policies with least-privilege CiliumNetworkPolicies, one per controller, overridable through `ciliumNetworkPolicy` values. The upstream NetworkPolicies are only rendered on clusters without Cilium.
+- Narrow the kube-state-metrics network policy to metrics scraping by the monitoring agent.
+
+### Fixed
+
+- Restrict the CRD install hook network policy to the CRD install job pods.
 
 ## [1.13.0] - 2026-11-24
 
