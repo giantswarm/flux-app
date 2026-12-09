@@ -13,6 +13,12 @@
         "ciliumNetworkPolicy": {
             "type": "object",
             "properties": {
+                "artifactFromEndpoints": {
+                    "type": "array",
+                    "items": {
+                        "type": "object"
+                    }
+                },
                 "metricsFromEndpoints": {
                     "type": "array",
                     "items": {

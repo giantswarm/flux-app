@@ -171,6 +171,10 @@ ciliumNetworkPolicy:
         io.kubernetes.pod.namespace: kube-system
         app.kubernetes.io/name: alloy
         app.kubernetes.io/instance: alloy-metrics
+  artifactFromEndpoints:
+    - matchLabels:
+        io.kubernetes.pod.namespace: giantswarm
+        app.kubernetes.io/name: konfigure-operator
   webhookReceiver:
     fromEntities:
       - cluster
