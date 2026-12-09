@@ -109,6 +109,16 @@ spec:
         - ports:
             - port: "9090"
               protocol: TCP
+    {{- if .servesArtifacts }}
+    {{- with $cnp.artifactFromEndpoints }}
+    - fromEndpoints:
+        {{- toYaml . | nindent 8 }}
+      toPorts:
+        - ports:
+            - port: "9090"
+              protocol: TCP
+    {{- end }}
+    {{- end }}
     {{- else if not $cnp.metricsFromEndpoints }}
     - {}
     {{- end }}
