@@ -1,5 +1,6 @@
-{{- if include "flux.ciliumNetworkPolicy.enabled" . }}
+{{- if include "flux.cilium" . }}
 {{- $cnp := .Values.ciliumNetworkPolicy }}
+{{- if $cnp.enabled }}
 {{- $controllers := list
   (dict "app" "helm-controller" "key" "helmController" "ports" (list "443" "6443") "consumesArtifacts" true)
   (dict "app" "image-automation-controller" "key" "imageAutomationController" "ports" (list "22" "80" "443"))
@@ -120,6 +121,7 @@ spec:
     {{- end }}
     {{- end }}
     {{- else if not $cnp.metricsFromEndpoints }}
+    # default deny, nothing allowed
     - {}
     {{- end }}
     {{- if .servesEvents }}
@@ -141,6 +143,30 @@ spec:
     {{- end }}
     {{- end }}
   {{- end }}
+{{- end }}
+{{- else }}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: {{ template "name" . }}-access-apiserver
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "labels.common" . | nindent 4 }}
+spec:
+  egress:
+    - toEntities:
+        - kube-apiserver
+        - cluster
+        - world
+  ingress:
+    - fromEntities:
+        - kube-apiserver
+        - cluster
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ .Release.Name }}
+      app.kubernetes.io/name: {{ include "name" . }}
 {{- end }}
 {{- if .Values.kubeStateMetrics.enabled }}
 ---
@@ -169,6 +195,7 @@ spec:
             - port: "8080"
               protocol: TCP
   {{- else }}
+    # default deny, nothing allowed
     - {}
   {{- end }}
 {{- end }}
@@ -195,6 +222,7 @@ spec:
     - toEntities:
         - kube-apiserver
   ingress:
+    # default deny, nothing allowed
     - {}
 {{- end }}
 {{- end }}

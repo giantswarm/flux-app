@@ -1,0 +1,215 @@
+suite: network policies
+templates:
+  - base/networkpolicy-allow-egress.yaml
+  - base/networkpolicy-allow-scraping.yaml
+  - base/networkpolicy-allow-webhooks.yaml
+  - extras/cilium-network-policies.yaml
+  - crd-install/crd-np.yaml
+tests:
+  - it: does not render the upstream NetworkPolicies with Cilium
+    capabilities:
+      apiVersions:
+        - cilium.io/v2/CiliumNetworkPolicy
+    templates:
+      - base/networkpolicy-allow-egress.yaml
+      - base/networkpolicy-allow-scraping.yaml
+      - base/networkpolicy-allow-webhooks.yaml
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: renders the upstream NetworkPolicies without Cilium
+    templates:
+      - base/networkpolicy-allow-egress.yaml
+      - base/networkpolicy-allow-scraping.yaml
+      - base/networkpolicy-allow-webhooks.yaml
+    asserts:
+      - hasDocuments:
+          count: 1
+      - isKind:
+          of: NetworkPolicy
+
+  - it: renders the upstream NetworkPolicies when the CiliumNetworkPolicies are disabled
+    capabilities:
+      apiVersions:
+        - cilium.io/v2/CiliumNetworkPolicy
+    set:
+      ciliumNetworkPolicy.enabled: false
+    templates:
+      - base/networkpolicy-allow-egress.yaml
+      - base/networkpolicy-allow-scraping.yaml
+      - base/networkpolicy-allow-webhooks.yaml
+    asserts:
+      - hasDocuments:
+          count: 1
+
+  - it: falls back to the allow-all CiliumNetworkPolicy when the CiliumNetworkPolicies are disabled
+    capabilities:
+      apiVersions:
+        - cilium.io/v2/CiliumNetworkPolicy
+    set:
+      ciliumNetworkPolicy.enabled: false
+    template: extras/cilium-network-policies.yaml
+    asserts:
+      - containsDocument:
+          any: true
+          kind: CiliumNetworkPolicy
+          apiVersion: cilium.io/v2
+          name: flux-app-access-apiserver
+      - notExists:
+          path: metadata.name
+          value: helm-controller
+        documentSelector:
+          path: metadata.name
+          value: helm-controller
+          skipEmptyTemplates: true
+
+  - it: renders one CiliumNetworkPolicy per controller
+    capabilities:
+      apiVersions:
+        - cilium.io/v2/CiliumNetworkPolicy
+    template: extras/cilium-network-policies.yaml
+    asserts:
+      - containsDocument:
+          any: true
+          kind: CiliumNetworkPolicy
+          apiVersion: cilium.io/v2
+          name: helm-controller
+      - containsDocument:
+          any: true
+          kind: CiliumNetworkPolicy
+          apiVersion: cilium.io/v2
+          name: source-controller
+      - containsDocument:
+          any: true
+          kind: CiliumNetworkPolicy
+          apiVersion: cilium.io/v2
+          name: source-watcher
+      - notExists:
+          path: spec
+        documentSelector:
+          path: metadata.name
+          value: flux-app-access-apiserver
+          skipEmptyTemplates: true
+
+  - it: denies all ingress to helm-controller without scrapers
+    capabilities:
+      apiVersions:
+        - cilium.io/v2/CiliumNetworkPolicy
+    template: extras/cilium-network-policies.yaml
+    set:
+      ciliumNetworkPolicy.metricsFromEndpoints: []
+    documentSelector:
+      path: metadata.name
+      value: helm-controller
+    asserts:
+      - equal:
+          path: spec.ingress
+          value:
+            - {}
+
+  - it: allows only the scrapers into helm-controller
+    capabilities:
+      apiVersions:
+        - cilium.io/v2/CiliumNetworkPolicy
+    template: extras/cilium-network-policies.yaml
+    documentSelector:
+      path: metadata.name
+      value: helm-controller
+    asserts:
+      - lengthEqual:
+          path: spec.ingress
+          count: 1
+      - equal:
+          path: spec.ingress[0].toPorts[0].ports[0].port
+          value: "8080"
+
+  - it: allows the namespace and konfigure-operator to fetch artifacts from source-controller
+    capabilities:
+      apiVersions:
+        - cilium.io/v2/CiliumNetworkPolicy
+    template: extras/cilium-network-policies.yaml
+    documentSelector:
+      path: metadata.name
+      value: source-controller
+    asserts:
+      - contains:
+          path: spec.ingress
+          content:
+            fromEndpoints:
+              - matchLabels:
+                  io.kubernetes.pod.namespace: NAMESPACE
+            toPorts:
+              - ports:
+                  - port: "9090"
+                    protocol: TCP
+      - contains:
+          path: spec.ingress
+          content:
+            fromEndpoints:
+              - matchLabels:
+                  io.kubernetes.pod.namespace: giantswarm
+                  app.kubernetes.io/name: konfigure-operator
+            toPorts:
+              - ports:
+                  - port: "9090"
+                    protocol: TCP
+
+  - it: replaces the default egress with the egress override
+    capabilities:
+      apiVersions:
+        - cilium.io/v2/CiliumNetworkPolicy
+    template: extras/cilium-network-policies.yaml
+    set:
+      ciliumNetworkPolicy.sourceController.egress:
+        - toEntities:
+            - world
+    documentSelector:
+      path: metadata.name
+      value: source-controller
+    asserts:
+      - equal:
+          path: spec.egress
+          value:
+            - toEntities:
+                - world
+
+  - it: appends extraEgress to the default egress
+    capabilities:
+      apiVersions:
+        - cilium.io/v2/CiliumNetworkPolicy
+    template: extras/cilium-network-policies.yaml
+    set:
+      ciliumNetworkPolicy.sourceController.extraEgress:
+        - toCIDR:
+            - 10.0.0.1/32
+    documentSelector:
+      path: metadata.name
+      value: source-controller
+    asserts:
+      - contains:
+          path: spec.egress
+          content:
+            toEntities:
+              - kube-apiserver
+      - contains:
+          path: spec.egress
+          content:
+            toCIDR:
+              - 10.0.0.1/32
+
+  - it: selects only the CRD install job pods
+    capabilities:
+      apiVersions:
+        - cilium.io/v2/CiliumNetworkPolicy
+    template: crd-install/crd-np.yaml
+    asserts:
+      - isKind:
+          of: CiliumNetworkPolicy
+      - equal:
+          path: spec.endpointSelector.matchLabels["app.kubernetes.io/component"]
+          value: flux-app-crd-install
+      - equal:
+          path: spec.ingress
+          value:
+            - {}

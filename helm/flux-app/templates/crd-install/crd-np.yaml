@@ -1,5 +1,5 @@
 {{- if .Values.crds.install }}
-{{- if include "flux.ciliumNetworkPolicy.enabled" . }}
+{{- if include "flux.cilium" . }}
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -22,6 +22,7 @@ spec:
     - toEntities:
         - kube-apiserver
   ingress:
+    # default deny, nothing allowed
     - {}
 {{- else }}
 kind: NetworkPolicy
