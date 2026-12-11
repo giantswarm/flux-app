@@ -13,6 +13,9 @@
         "ciliumNetworkPolicy": {
             "type": "object",
             "properties": {
+                "enabled": {
+                    "type": "boolean"
+                },
                 "artifactFromEndpoints": {
                     "type": "array",
                     "items": {

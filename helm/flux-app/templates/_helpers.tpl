@@ -215,8 +215,14 @@ Define name of the PriorityClass.
 {{- end }}
 {{- end }}
 
-{{- define "flux.ciliumNetworkPolicy.enabled" -}}
+{{- define "flux.cilium" -}}
 {{- if or (.Capabilities.APIVersions.Has "cilium.io/v2/CiliumNetworkPolicy") (eq .Values.cilium.enforce true) -}}
+true
+{{- end -}}
+{{- end -}}
+
+{{- define "flux.ciliumNetworkPolicy.enabled" -}}
+{{- if and (include "flux.cilium" .) .Values.ciliumNetworkPolicy.enabled -}}
 true
 {{- end -}}
 {{- end -}}

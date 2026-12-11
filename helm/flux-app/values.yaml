@@ -166,6 +166,7 @@ cilium:
   enforce: false
 
 ciliumNetworkPolicy:
+  enabled: true
   metricsFromEndpoints:
     - matchLabels:
         io.kubernetes.pod.namespace: kube-system
