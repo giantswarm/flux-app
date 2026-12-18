@@ -10,6 +10,204 @@
                 }
             }
         },
+        "ciliumNetworkPolicy": {
+            "type": "object",
+            "properties": {
+                "enabled": {
+                    "type": "boolean"
+                },
+                "artifactFromEndpoints": {
+                    "type": "array",
+                    "items": {
+                        "type": "object"
+                    }
+                },
+                "metricsFromEndpoints": {
+                    "type": "array",
+                    "items": {
+                        "type": "object"
+                    }
+                },
+                "webhookReceiver": {
+                    "type": "object",
+                    "properties": {
+                        "fromEntities": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        },
+                        "fromEndpoints": {
+                            "type": "array",
+                            "items": {
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "helmController": {
+                    "type": "object",
+                    "properties": {
+                        "egress": {
+                            "type": "array",
+                            "items": {
+                                "type": "object"
+                            }
+                        },
+                        "extraEgress": {
+                            "type": "array",
+                            "items": {
+                                "type": "object"
+                            }
+                        },
+                        "ingress": {
+                            "type": "array",
+                            "items": {
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "imageAutomationController": {
+                    "type": "object",
+                    "properties": {
+                        "egress": {
+                            "type": "array",
+                            "items": {
+                                "type": "object"
+                            }
+                        },
+                        "extraEgress": {
+                            "type": "array",
+                            "items": {
+                                "type": "object"
+                            }
+                        },
+                        "ingress": {
+                            "type": "array",
+                            "items": {
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "imageReflectorController": {
+                    "type": "object",
+                    "properties": {
+                        "egress": {
+                            "type": "array",
+                            "items": {
+                                "type": "object"
+                            }
+                        },
+                        "extraEgress": {
+                            "type": "array",
+                            "items": {
+                                "type": "object"
+                            }
+                        },
+                        "ingress": {
+                            "type": "array",
+                            "items": {
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "kustomizeController": {
+                    "type": "object",
+                    "properties": {
+                        "egress": {
+                            "type": "array",
+                            "items": {
+                                "type": "object"
+                            }
+                        },
+                        "extraEgress": {
+                            "type": "array",
+                            "items": {
+                                "type": "object"
+                            }
+                        },
+                        "ingress": {
+                            "type": "array",
+                            "items": {
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "notificationController": {
+                    "type": "object",
+                    "properties": {
+                        "egress": {
+                            "type": "array",
+                            "items": {
+                                "type": "object"
+                            }
+                        },
+                        "extraEgress": {
+                            "type": "array",
+                            "items": {
+                                "type": "object"
+                            }
+                        },
+                        "ingress": {
+                            "type": "array",
+                            "items": {
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "sourceController": {
+                    "type": "object",
+                    "properties": {
+                        "egress": {
+                            "type": "array",
+                            "items": {
+                                "type": "object"
+                            }
+                        },
+                        "extraEgress": {
+                            "type": "array",
+                            "items": {
+                                "type": "object"
+                            }
+                        },
+                        "ingress": {
+                            "type": "array",
+                            "items": {
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "sourceWatcher": {
+                    "type": "object",
+                    "properties": {
+                        "egress": {
+                            "type": "array",
+                            "items": {
+                                "type": "object"
+                            }
+                        },
+                        "extraEgress": {
+                            "type": "array",
+                            "items": {
+                                "type": "object"
+                            }
+                        },
+                        "ingress": {
+                            "type": "array",
+                            "items": {
+                                "type": "object"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "cluster": {
             "type": "object",
             "properties": {
@@ -255,32 +453,8 @@
                 "networkPolicy": {
                     "type": "object",
                     "properties": {
-                        "cilium": {
-                            "type": "object",
-                            "properties": {
-                                "kubeApiServerSelector": {
-                                    "type": "array",
-                                    "items": {
-                                        "type": "object",
-                                        "properties": {
-                                            "toEntities": {
-                                                "const": [
-                                                    "kube-apiserver"
-                                                ],
-                                                "items": {
-                                                    "type": "string"
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        },
                         "enabled": {
-                            "const": true
-                        },
-                        "flavor": {
-                            "const": "cilium"
+                            "const": false
                         }
                     }
                 },

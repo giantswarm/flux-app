@@ -165,6 +165,50 @@ cilium:
   # Force creating the cilium network policy
   enforce: false
 
+ciliumNetworkPolicy:
+  enabled: true
+  metricsFromEndpoints:
+    - matchLabels:
+        io.kubernetes.pod.namespace: kube-system
+        app.kubernetes.io/name: alloy
+        app.kubernetes.io/instance: alloy-metrics
+  artifactFromEndpoints:
+    - matchLabels:
+        io.kubernetes.pod.namespace: giantswarm
+        app.kubernetes.io/name: konfigure-operator
+  webhookReceiver:
+    fromEntities:
+      - cluster
+    fromEndpoints: []
+  helmController:
+    egress: []
+    extraEgress: []
+    ingress: []
+  imageAutomationController:
+    egress: []
+    extraEgress: []
+    ingress: []
+  imageReflectorController:
+    egress: []
+    extraEgress: []
+    ingress: []
+  kustomizeController:
+    egress: []
+    extraEgress: []
+    ingress: []
+  notificationController:
+    egress: []
+    extraEgress: []
+    ingress: []
+  sourceController:
+    egress: []
+    extraEgress: []
+    ingress: []
+  sourceWatcher:
+    egress: []
+    extraEgress: []
+    ingress: []
+
 podMonitors:
   enabled: true
   relabelings: []
@@ -243,14 +287,8 @@ kubeStateMetrics:
   # @schema const: "flux-ksm"
   nameOverride: flux-ksm
   networkPolicy:
-    # @schema const: true
-    enabled: true
-    # @schema const: "cilium"
-    flavor: cilium
-    cilium:
-      kubeApiServerSelector:
-      - toEntities:  # @schema const: ["kube-apiserver"]
-        - kube-apiserver
+    # @schema const: false
+    enabled: false
   prometheus:
     monitor:
       # @schema const: true

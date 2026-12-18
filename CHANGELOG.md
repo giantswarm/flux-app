@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Replace the allow-all network policies with least-privilege CiliumNetworkPolicies, one per controller. The upstream NetworkPolicies are only rendered on clusters without Cilium.
+  - Egress is limited to the Kubernetes API, cluster DNS, the Flux controllers in the same namespace, and the standard Git and registry ports (22, 80 and 443).
+  - Only the monitoring agent can scrape metrics, and only the Flux namespace and konfigure-operator can fetch artifacts.
+  - Allow more with `extraEgress`, `metricsFromEndpoints` and `artifactFromEndpoints`, or set `ciliumNetworkPolicy.enabled` to `false` to go back to the previous allow-all policies.
+- Narrow the kube-state-metrics network policy to metrics scraping by the monitoring agent.
+
+### Fixed
+
+- Restrict the CRD install hook network policy to the CRD install job pods.
+
 ## [1.13.0] - 2026-11-24
 
 ### Added

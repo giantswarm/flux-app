@@ -1,0 +1,42 @@
+diff --git a/networkpolicy-allow-egress.yaml b/networkpolicy-allow-egress.yaml
+index 9953bca..22ed0ca 100644
+--- a/networkpolicy-allow-egress.yaml
++++ b/networkpolicy-allow-egress.yaml
+@@ -1,3 +1,4 @@
++{{- if not (include "flux.ciliumNetworkPolicy.enabled" .) }}
+ ---
+ apiVersion: networking.k8s.io/v1
+ kind: NetworkPolicy
+@@ -20,3 +21,4 @@ spec:
+   policyTypes:
+     - Ingress
+     - Egress
++{{- end }}
+diff --git a/networkpolicy-allow-scraping.yaml b/networkpolicy-allow-scraping.yaml
+index c39f3da..b797360 100644
+--- a/networkpolicy-allow-scraping.yaml
++++ b/networkpolicy-allow-scraping.yaml
+@@ -1,3 +1,4 @@
++{{- if not (include "flux.ciliumNetworkPolicy.enabled" .) }}
+ ---
+ apiVersion: networking.k8s.io/v1
+ kind: NetworkPolicy
+@@ -20,3 +21,4 @@ spec:
+       app.kubernetes.io/name: {{ include "name" . }}
+   policyTypes:
+     - Ingress
++{{- end }}
+diff --git a/networkpolicy-allow-webhooks.yaml b/networkpolicy-allow-webhooks.yaml
+index f3cc5d7..aa3cc6f 100644
+--- a/networkpolicy-allow-webhooks.yaml
++++ b/networkpolicy-allow-webhooks.yaml
+@@ -1,3 +1,4 @@
++{{- if not (include "flux.ciliumNetworkPolicy.enabled" .) }}
+ ---
+ apiVersion: networking.k8s.io/v1
+ kind: NetworkPolicy
+@@ -18,3 +19,4 @@ spec:
+       app.kubernetes.io/name: {{ include "name" . }}
+   policyTypes:
+     - Ingress
++{{- end }}
