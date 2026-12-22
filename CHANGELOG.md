@@ -7,8 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Add a `policies.kyverno.io/v1` PolicyException next to the `kyverno.io/v2` one, so the exception also applies to the CEL (ValidatingPolicy) versions of the policies. Like the legacy one, it is only rendered when the cluster serves its API (`policies.kyverno.io/v1`) or `policyException.enforce` is true; set `kyvernoPolicyExceptions.legacy.enabled: false` to stop rendering the legacy one.
+- Label the `kyverno.io/v2` PolicyException with `policy.giantswarm.io/migrated-to-cel: "true"`, to mark it as migrated to CEL.
+- Add `kyvernoPolicyExceptions.enabled` to turn off both PolicyExceptions.
+
 ### Changed
 
+- Move the PolicyException from the `giantswarm` namespace to `kube-system` (`policyException.namespace`), as the `giantswarm` namespace is going away.
 - Raise the source-controller VPA `maxAllowed` (`resources.sourceController.limits`) from 500m / 256Mi to 3 CPU / 3Gi. The VPA recommends 0.3-2.2Gi memory on most management clusters, and about 2.5 CPU / 2.2Gi on clusters with many GitRepositories, so the old cap kept requests far below real usage.
 
 ## [1.13.0] - 2026-11-24
