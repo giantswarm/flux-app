@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Move the PolicyException from the `giantswarm` namespace to `kube-system` (`policyException.namespace`), as the `giantswarm` namespace is going away.
+- Raise the source-controller VPA `maxAllowed` (`resources.sourceController.limits`) from 500m / 256Mi to 3 CPU / 3Gi. The VPA recommends 0.3-2.2Gi memory on most management clusters, and about 2.5 CPU / 2.2Gi on clusters with many GitRepositories, so the old cap kept requests far below real usage.
 
 ## [1.13.0] - 2026-11-24
 
