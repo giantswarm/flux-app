@@ -108,8 +108,11 @@ resources:
       memory: 64Mi
   sourceController:
     limits:
-      cpu: 500m
-      memory: 256Mi
+      # With VPA enabled these are the VPA maxAllowed, not container limits.
+      # Measured VPA targets: 0.3-2.2Gi memory on most management clusters,
+      # about 2.5 CPU / 2.2Gi on one with ~140 GitRepositories.
+      cpu: 3000m
+      memory: 3Gi
     requests:
       cpu: 50m
       memory: 64Mi
